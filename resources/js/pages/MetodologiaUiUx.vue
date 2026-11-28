@@ -216,6 +216,14 @@ const nielsenHeuristics = [
                             Agilidad y XP (PDF)
                         </a>
                         <a
+                            href="/Documento_Requerimientos_y_Analisis_UML_Sistema_Bancario.pdf"
+                            target="_blank"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-700 hover:to-cyan-700 text-white font-bold text-xs shadow-lg shadow-sky-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <Workflow class="w-4 h-4 text-cyan-200" />
+                            ERS y Análisis UML (PDF)
+                        </a>
+                        <a
                             href="/Documento_Historias_de_Usuario_Sistema_Bancario.pdf"
                             target="_blank"
                             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
