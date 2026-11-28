@@ -263,6 +263,14 @@ const nielsenHeuristics = [
                             <Target class="w-4 h-4 text-violet-200" />
                             Estimación y Gestión Jira (PDF)
                         </a>
+                        <a
+                            href="/Documento_Riesgos_y_Reingenieria_OWASP_JMeter_Sistema_Bancario.pdf"
+                            target="_blank"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white font-bold text-xs shadow-lg shadow-red-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <Shield class="w-4 h-4 text-rose-200" />
+                            Riesgos y Reingeniería (PDF)
+                        </a>
                     </div>
                 </div>
             </div>
