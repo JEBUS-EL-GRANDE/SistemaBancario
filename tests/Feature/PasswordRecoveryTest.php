@@ -29,7 +29,6 @@ test('HU-RECUPERACION: un usuario registrado puede solicitar enlace de recuperac
     ]);
 
     $response->assertSessionHas('status');
-    $response->assertSessionHas('demo_reset_url');
 });
 
 test('HU-RECUPERACION: la pantalla de restablecimiento carga con token valido', function () {

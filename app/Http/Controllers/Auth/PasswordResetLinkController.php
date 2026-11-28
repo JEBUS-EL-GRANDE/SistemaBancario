@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -20,7 +19,6 @@ class PasswordResetLinkController extends Controller
     {
         return Inertia::render('auth/ForgotPassword', [
             'status' => $request->session()->get('status'),
-            'demoResetUrl' => $request->session()->get('demo_reset_url'),
         ]);
     }
 
@@ -38,27 +36,12 @@ class PasswordResetLinkController extends Controller
             'email.email' => 'Debes ingresar un formato de correo electrónico válido.',
         ]);
 
-        $user = User::where('email', $request->email)->first();
-
-        // Envía el correo mediante el broker oficial de Laravel (escribe a log o despacha según MAIL_MAILER)
         $status = Password::sendResetLink(
             $request->only('email')
         );
 
-        // Genera el enlace directo para demostración en vivo ante el docente
-        $demoResetUrl = null;
-        if ($user) {
-            $token = Password::broker()->createToken($user);
-            $demoResetUrl = route('password.reset', [
-                'token' => $token,
-                'email' => $user->email,
-            ]);
-        }
-
-        if ($status === Password::RESET_LINK_SENT || $user) {
-            return back()
-                ->with('status', 'Hemos enviado el enlace seguro de restablecimiento a tu correo electrónico.')
-                ->with('demo_reset_url', $demoResetUrl);
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with('status', 'Hemos enviado el enlace seguro de restablecimiento a tu correo electrónico.');
         }
 
         return back()->withErrors([

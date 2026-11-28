@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail, ShieldAlert, Sparkles } from 'lucide-vue-next';
+import { ArrowLeft, CheckCircle2, KeyRound, LoaderCircle, Mail, ShieldAlert } from 'lucide-vue-next';
 
 defineProps<{
     status?: string;
-    demoResetUrl?: string;
 }>();
 
 const form = useForm({
@@ -49,24 +48,6 @@ const submit = () => {
                         <span class="font-bold block text-emerald-300">Solicitud procesada con éxito</span>
                         {{ status }}
                     </div>
-                </div>
-
-                <!-- Banner Especial de Demostración para Presentación ante el Docente -->
-                <div v-if="demoResetUrl" class="mb-6 p-4 rounded-2xl bg-blue-950/60 border border-blue-500/50 text-blue-200 text-xs sm:text-sm">
-                    <div class="flex items-center gap-2 text-blue-300 font-bold mb-1.5">
-                        <Sparkles class="w-4 h-4 text-amber-400" />
-                        <span>Modo Demostración / Presentación:</span>
-                    </div>
-                    <p class="text-slate-300 text-xs mb-3">
-                        En entorno de prueba local se generó el enlace directo seguro para validación inmediata:
-                    </p>
-                    <a
-                        :href="demoResetUrl"
-                        class="inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs tracking-wide shadow-lg shadow-blue-500/25 transition-all"
-                    >
-                        <KeyRound class="w-4 h-4" />
-                        Restablecer Contraseña Ahora (Demo)
-                    </a>
                 </div>
 
                 <!-- Formulario -->
