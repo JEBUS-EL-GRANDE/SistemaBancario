@@ -17,6 +17,7 @@ import {
     Eye,
     FileCheck,
     FileCode,
+    FileSpreadsheet,
     Fingerprint,
     HelpCircle,
     Laptop,
@@ -270,6 +271,22 @@ const nielsenHeuristics = [
                         >
                             <Shield class="w-4 h-4 text-rose-200" />
                             Riesgos y Reingeniería (PDF)
+                        </a>
+                        <a
+                            href="/Libro_Scrum_Avanzado_Sistema_Bancario.xlsx"
+                            download="Libro_Scrum_Avanzado_Sistema_Bancario.xlsx"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-green-700 hover:from-emerald-700 hover:to-green-800 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <FileSpreadsheet class="w-4 h-4 text-emerald-200" />
+                            Libro Scrum Avanzado (Excel)
+                        </a>
+                        <a
+                            href="/Documento_C4_Modelos_Seleccionados_Resaltados_Sistema_Bancario.pdf"
+                            target="_blank"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 hover:from-indigo-700 hover:to-blue-800 text-white font-bold text-xs shadow-lg shadow-indigo-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <Layers class="w-4 h-4 text-indigo-200" />
+                            Modelos C4 Resaltados (PDF)
                         </a>
                     </div>
                 </div>
