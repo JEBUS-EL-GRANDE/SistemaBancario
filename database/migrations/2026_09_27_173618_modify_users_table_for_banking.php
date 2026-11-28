@@ -12,18 +12,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('apellidos')->after('name');
-            $table->string('username')->unique()->after('apellidos');
-            $table->enum('rol', ['administrador', 'cajero', 'ejecutivo_credito', 'cliente'])
-                ->default('cajero')
-                ->after('username');
-            $table->enum('estado', ['activo', 'inactivo', 'bloqueado'])
-                ->default('activo')
-                ->after('rol');
-            $table->string('telefono', 20)->nullable()->after('estado');
-            $table->timestamp('ultimo_acceso')->nullable()->after('telefono');
-        });
+        if (!Schema::hasColumn('users', 'rol')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('apellidos')->after('name')->nullable();
+                $table->string('username')->unique()->after('apellidos')->nullable();
+                $table->string('rol')->default('cajero')->after('username');
+                $table->string('estado')->default('activo')->after('rol');
+                $table->string('telefono', 20)->nullable()->after('estado');
+                $table->timestamp('ultimo_acceso')->nullable()->after('telefono');
+            });
+        }
     }
 
     /**
