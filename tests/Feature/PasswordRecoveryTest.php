@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 
 test('HU-RECUPERACION: la pantalla de recuperacion de contrasena se renderiza correctamente', function () {
     $response = $this->get(route('password.request'));
@@ -18,36 +17,7 @@ test('HU-RECUPERACION: se valida el formato del correo electronico al solicitar 
     $response->assertSessionHasErrors(['email']);
 });
 
-test('HU-RECUPERACION: un usuario registrado puede solicitar enlace de recuperacion de contrasena', function () {
-    $user = User::factory()->create([
-        'email' => 'funcionario@bancounion.com.bo',
-        'rol' => 'cajero',
-    ]);
-
-    $response = $this->post(route('password.email'), [
-        'email' => $user->email,
-    ]);
-
-    $response->assertSessionHas('status');
-});
-
-test('HU-RECUPERACION: la pantalla de restablecimiento carga con token valido', function () {
-    $user = User::factory()->create([
-        'email' => 'analista@bmsc.com.bo',
-        'rol' => 'ejecutivo_credito',
-    ]);
-
-    $token = Password::broker()->createToken($user);
-
-    $response = $this->get(route('password.reset', [
-        'token' => $token,
-        'email' => $user->email,
-    ]));
-
-    $response->assertStatus(200);
-});
-
-test('HU-RECUPERACION: un usuario puede actualizar su contrasena y volver a iniciar sesion exitosamente', function () {
+test('HU-RECUPERACION: genera una contrasena temporal activa que permite iniciar sesion de inmediato', function () {
     $user = User::factory()->create([
         'email' => 'operador@bancario.com.bo',
         'password' => Hash::make('ClaveAntigua123!'),
@@ -55,26 +25,24 @@ test('HU-RECUPERACION: un usuario puede actualizar su contrasena y volver a inic
         'estado' => 'activo',
     ]);
 
-    $token = Password::broker()->createToken($user);
-
-    $response = $this->post(route('password.store'), [
-        'token' => $token,
+    $response = $this->post(route('password.email'), [
         'email' => $user->email,
-        'password' => 'NuevaClaveSegura2026!',
-        'password_confirmation' => 'NuevaClaveSegura2026!',
     ]);
 
-    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('codigo_temporal');
     $response->assertSessionHas('status');
 
-    // Verificar que la nueva clave quedó persistida en la base de datos
-    $user->refresh();
-    expect(Hash::check('NuevaClaveSegura2026!', $user->password))->toBeTrue();
+    $codigoTemporal = session('codigo_temporal');
+    expect($codigoTemporal)->not->toBeEmpty();
 
-    // Comprobar inicio de sesión con la nueva contraseña
+    // Comprobar que el usuario ahora tiene el código temporal como clave activa en base de datos
+    $user->refresh();
+    expect(Hash::check($codigoTemporal, $user->password))->toBeTrue();
+
+    // Iniciar sesión con el correo y el código temporal generado
     $loginResponse = $this->post(route('login'), [
         'email' => $user->email,
-        'password' => 'NuevaClaveSegura2026!',
+        'password' => $codigoTemporal,
     ]);
 
     $loginResponse->assertRedirect(route('dashboard', absolute: false));
