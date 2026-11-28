@@ -255,6 +255,14 @@ const nielsenHeuristics = [
                             <ShieldCheck class="w-4 h-4 text-teal-200" />
                             Pruebas y QA DevOps (PDF)
                         </a>
+                        <a
+                            href="/Documento_Estimacion_y_Gestion_Jira_Puntos_Funcion_Sistema_Bancario.pdf"
+                            target="_blank"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-800 hover:from-violet-700 hover:to-purple-900 text-white font-bold text-xs shadow-lg shadow-violet-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <Target class="w-4 h-4 text-violet-200" />
+                            Estimación y Gestión Jira (PDF)
+                        </a>
                     </div>
                 </div>
             </div>
