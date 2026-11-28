@@ -56,4 +56,3 @@ trait BelongsToBanco
         return static::withoutGlobalScope('banco');
     }
 }
-

@@ -72,4 +72,3 @@ class Banco extends Model
         return $this->estado === 'activo';
     }
 }
-

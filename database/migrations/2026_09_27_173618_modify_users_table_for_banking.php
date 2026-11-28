@@ -12,7 +12,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasColumn('users', 'rol')) {
+        if (! Schema::hasColumn('users', 'rol')) {
             Schema::table('users', function (Blueprint $table) {
                 $table->string('apellidos')->after('name')->nullable();
                 $table->string('username')->unique()->after('apellidos')->nullable();
