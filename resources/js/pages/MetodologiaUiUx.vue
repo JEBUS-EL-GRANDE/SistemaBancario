@@ -224,6 +224,14 @@ const nielsenHeuristics = [
                             ERS y Análisis UML (PDF)
                         </a>
                         <a
+                            href="/Documento_Diseno_y_Arquitectura_C4_SOLID_Sistema_Bancario.pdf"
+                            target="_blank"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-700 hover:from-rose-700 hover:to-pink-800 text-white font-bold text-xs shadow-lg shadow-rose-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <Layers class="w-4 h-4 text-pink-200" />
+                            Arquitectura C4 y SOLID (PDF)
+                        </a>
+                        <a
                             href="/Documento_Historias_de_Usuario_Sistema_Bancario.pdf"
                             target="_blank"
                             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-lg shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
