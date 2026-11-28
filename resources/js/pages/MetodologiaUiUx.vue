@@ -240,12 +240,12 @@ const nielsenHeuristics = [
                             Historias de Usuario (PDF)
                         </a>
                         <a
-                            href="/Documento_Proceso_Diseno_UI_UX_Sistema_Bancario.pdf"
+                            href="/Documento_Interfaz_y_Patrones_UI_UX_Sistema_Bancario.pdf"
                             target="_blank"
                             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
                         >
-                            <Download class="w-4 h-4" />
-                            Informe UI/UX (PDF)
+                            <Palette class="w-4 h-4 text-slate-950" />
+                            Interfaz y Patrones UI/UX (PDF)
                         </a>
                     </div>
                 </div>
