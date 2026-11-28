@@ -247,6 +247,14 @@ const nielsenHeuristics = [
                             <Palette class="w-4 h-4 text-slate-950" />
                             Interfaz y Patrones UI/UX (PDF)
                         </a>
+                        <a
+                            href="/Documento_Pruebas_y_Configuracion_QA_Sistema_Bancario.pdf"
+                            target="_blank"
+                            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-700 hover:from-teal-700 hover:to-emerald-800 text-white font-bold text-xs shadow-lg shadow-teal-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                            <ShieldCheck class="w-4 h-4 text-teal-200" />
+                            Pruebas y QA DevOps (PDF)
+                        </a>
                     </div>
                 </div>
             </div>

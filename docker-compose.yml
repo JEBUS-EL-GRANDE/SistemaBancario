@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  # Servidor Web Nginx
+  web:
+    image: nginx:alpine
+    container_name: bancario_nginx
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+    depends_on:
+      - app
+    networks:
+      - bancario_network
+
+  # Backend PHP 8.2 FPM (Laravel 12)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bancario_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: sistema_bancario
+      DB_USERNAME: bancario_user
+      DB_PASSWORD: bancario_secure_password
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      REDIS_HOST: redis
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - db
+      - redis
+    networks:
+      - bancario_network
+
+  # Motor de Base de Datos PostgreSQL 16
+  db:
+    image: postgres:16-alpine
+    container_name: bancario_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sistema_bancario
+      POSTGRES_USER: bancario_user
+      POSTGRES_PASSWORD: bancario_secure_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - bancario_pgdata:/var/lib/postgresql/data
+    networks:
+      - bancario_network
+
+  # Almacén de Sesiones y Caché Redis
+  redis:
+    image: redis:7-alpine
+    container_name: bancario_redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - bancario_redisdata:/data
+    networks:
+      - bancario_network
+
+networks:
+  bancario_network:
+    driver: bridge
+
+volumes:
+  bancario_pgdata:
+    driver: local
+  bancario_redisdata:
+    driver: local
