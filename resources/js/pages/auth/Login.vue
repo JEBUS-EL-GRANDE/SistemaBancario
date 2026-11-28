@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { LoaderCircle, Lock, User } from 'lucide-vue-next';
 
 defineProps<{
@@ -93,11 +93,11 @@ const submit = () => {
                     <div class="form-group">
                         <div class="label-row">
                             <label for="password" class="form-label">Contraseña</label>
-                            <a
+                            <Link
                                 v-if="canResetPassword"
                                 :href="route('password.request')"
                                 class="forgot-link"
-                            >¿Olvidaste tu contraseña?</a>
+                            >¿Olvidaste tu contraseña?</Link>
                         </div>
                         <div class="input-wrapper">
                             <Lock class="input-icon" :size="16" />
