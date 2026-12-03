@@ -24,10 +24,12 @@ class ClienteController extends Controller
 
         $clientes = Cliente::query()
             ->when($search, function ($query, $search) {
-                $query->where('numero_documento', 'like', "%{$search}%")
-                    ->orWhere('nombres', 'like', "%{$search}%")
-                    ->orWhere('apellidos', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('numero_documento', 'like', "%{$search}%")
+                        ->orWhere('nombres', 'like', "%{$search}%")
+                        ->orWhere('apellidos', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
             })
             ->withCount('cuentas', 'prestamos')
             ->orderBy('id', 'desc')
