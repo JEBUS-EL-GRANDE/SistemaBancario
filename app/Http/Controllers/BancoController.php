@@ -25,7 +25,7 @@ class BancoController extends Controller
         $estado = $request->input('estado');
 
         $bancos = Banco::query()
-            ->withCount(['usuarios', 'clientes', 'cuentas'])
+            ->withCount(['usuarios'])
             ->when($search, function ($query, $search) {
                 $query->where(function ($subQuery) use ($search) {
                     $subQuery->where('nombre', 'like', "%{$search}%")
@@ -145,7 +145,7 @@ class BancoController extends Controller
      */
     public function edit(Banco $banco): Response
     {
-        $banco->loadCount(['usuarios', 'clientes', 'cuentas']);
+        $banco->loadCount(['usuarios']);
 
         return Inertia::render('bancos/Edit', [
             'banco' => $banco,

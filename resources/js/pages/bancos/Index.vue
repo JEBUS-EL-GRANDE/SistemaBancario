@@ -11,7 +11,6 @@ import {
     Power,
     Search,
     Users,
-    Wallet,
 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
@@ -26,8 +25,6 @@ interface BancoItem {
     telefono: string | null;
     estado: 'activo' | 'inactivo';
     usuarios_count: number;
-    clientes_count: number;
-    cuentas_count: number;
 }
 
 interface BancosPagination {
@@ -171,9 +168,7 @@ const cambiarEstado = (banco: BancoItem, nuevoEstado: 'activo' | 'inactivo') => 
                                 <th class="px-6 py-4 font-semibold">Entidad Bancaria</th>
                                 <th class="px-6 py-4 font-semibold">Código</th>
                                 <th class="px-6 py-4 font-semibold">NIT / Contacto</th>
-                                <th class="px-6 py-4 font-semibold text-center">Usuarios</th>
-                                <th class="px-6 py-4 font-semibold text-center">Clientes</th>
-                                <th class="px-6 py-4 font-semibold text-center">Cuentas</th>
+                                <th class="px-6 py-4 font-semibold text-center">Usuarios Asignados</th>
                                 <th class="px-6 py-4 font-semibold">Estado</th>
                                 <th class="px-6 py-4 font-semibold text-right">Acciones</th>
                             </tr>
@@ -207,15 +202,6 @@ const cambiarEstado = (banco: BancoItem, nuevoEstado: 'activo' | 'inactivo') => 
                                     <span class="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200">
                                         <Users class="h-3.5 w-3.5 text-indigo-500" />
                                         {{ b.usuarios_count }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 text-center font-semibold text-slate-700 dark:text-slate-200">
-                                    {{ b.clientes_count }}
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                    <span class="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200">
-                                        <Wallet class="h-3.5 w-3.5 text-emerald-500" />
-                                        {{ b.cuentas_count }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4">
@@ -258,7 +244,7 @@ const cambiarEstado = (banco: BancoItem, nuevoEstado: 'activo' | 'inactivo') => 
                                 </td>
                             </tr>
                             <tr v-if="bancos.data.length === 0">
-                                <td colspan="8" class="px-6 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                                <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                                     No se encontraron instituciones bancarias con los filtros seleccionados.
                                 </td>
                             </tr>

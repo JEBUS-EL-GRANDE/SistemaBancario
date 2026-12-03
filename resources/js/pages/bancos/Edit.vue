@@ -15,8 +15,6 @@ interface BancoItem {
     telefono: string | null;
     estado: 'activo' | 'inactivo';
     usuarios_count: number;
-    clientes_count: number;
-    cuentas_count: number;
 }
 
 const props = defineProps<{
@@ -67,7 +65,7 @@ const submit = () => {
                         Editar Institución: {{ banco.nombre }}
                     </h1>
                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        {{ banco.usuarios_count }} usuarios • {{ banco.clientes_count }} clientes • {{ banco.cuentas_count }} cuentas registradas.
+                        {{ banco.usuarios_count }} usuarios asignados a esta institución bancaria.
                     </p>
                 </div>
                 <Link

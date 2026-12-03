@@ -163,3 +163,43 @@ test('SEGURIDAD: un cajero no puede acceder a la gestión de bancos', function (
         ->get(route('bancos.index'))
         ->assertForbidden();
 });
+
+test('SECRETO BANCARIO: el Super Administrador no puede acceder a clientes, cuentas ni operaciones privadas', function () {
+    $superAdmin = User::factory()->create([
+        'rol' => 'administrador',
+        'banco_id' => null,
+        'estado' => 'activo',
+    ]);
+
+    // Sí puede acceder a su panel global, bancos y usuarios
+    $this->actingAs($superAdmin)->get(route('dashboard'))->assertOk();
+    $this->actingAs($superAdmin)->get(route('bancos.index'))->assertOk();
+    $this->actingAs($superAdmin)->get(route('usuarios.index'))->assertOk();
+
+    // Bloqueado por Secreto Bancario en módulos privados de los bancos
+    $this->actingAs($superAdmin)->get(route('clientes.index'))->assertForbidden();
+    $this->actingAs($superAdmin)->get(route('cuentas.index'))->assertForbidden();
+    $this->actingAs($superAdmin)->get(route('depositos.index'))->assertForbidden();
+    $this->actingAs($superAdmin)->get(route('retiros.index'))->assertForbidden();
+    $this->actingAs($superAdmin)->get(route('transferencias.index'))->assertForbidden();
+    $this->actingAs($superAdmin)->get(route('prestamos.index'))->assertForbidden();
+    $this->actingAs($superAdmin)->get(route('reportes.index'))->assertForbidden();
+});
+
+test('SECRETO BANCARIO: un administrador de banco sí puede acceder a los clientes y cuentas de su banco', function () {
+    $banco = Banco::create([
+        'nombre' => 'Banco Mercantil Santa Cruz',
+        'codigo' => 'BMSC',
+        'color_primario' => '#1E3A8A',
+        'estado' => 'activo',
+    ]);
+
+    $tenantAdmin = User::factory()->create([
+        'rol' => 'administrador',
+        'banco_id' => $banco->id,
+        'estado' => 'activo',
+    ]);
+
+    $this->actingAs($tenantAdmin)->get(route('clientes.index'))->assertOk();
+    $this->actingAs($tenantAdmin)->get(route('cuentas.index'))->assertOk();
+});

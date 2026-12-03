@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Banco;
 use App\Models\Cliente;
 use App\Models\Cuenta;
 use App\Models\Deposito;
 use App\Models\Prestamo;
 use App\Models\Retiro;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -20,17 +22,34 @@ class DashboardController extends Controller
     public function index(Request $request): Response
     {
         $user = Auth::user();
-        $stats = match ($user->rol) {
-            'administrador' => $this->statsAdministrador(),
-            'cajero' => $this->statsCajero($user->id),
-            'ejecutivo_credito' => $this->statsEjecutivo($user->id),
-            'cliente' => $this->statsCliente($user),
-            default => [],
-        };
+        $stats = $user->isSuperAdministrador()
+            ? $this->statsSuperAdministrador()
+            : match ($user->rol) {
+                'administrador' => $this->statsAdministrador(),
+                'cajero' => $this->statsCajero($user->id),
+                'ejecutivo_credito' => $this->statsEjecutivo($user->id),
+                'cliente' => $this->statsCliente($user),
+                default => [],
+            };
 
         return Inertia::render('Dashboard', [
             'stats' => $stats,
         ]);
+    }
+
+    /**
+     * Métricas exclusivas de infraestructura SaaS (sin acceso a datos privados de clientes ni saldos).
+     *
+     * @return array<string, int>
+     */
+    private function statsSuperAdministrador(): array
+    {
+        return [
+            'total_bancos' => Banco::count(),
+            'bancos_activos' => Banco::where('estado', 'activo')->count(),
+            'administradores_banco' => User::where('rol', 'administrador')->whereNotNull('banco_id')->count(),
+            'usuarios_plataforma' => User::count(),
+        ];
     }
 
     /**

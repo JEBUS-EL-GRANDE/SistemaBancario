@@ -9,17 +9,22 @@ import {
     ArrowLeftRight,
     ArrowUpRight,
     Banknote,
+    Building2,
+    CheckCircle2,
     CreditCard,
     FileText,
+    Shield,
     TrendingUp,
+    UserPlus,
     Users,
     Wallet,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const page = usePage();
-const auth = page.props.auth as { user: { name: string; apellidos: string; rol: string } };
+const auth = page.props.auth as { user: { name: string; apellidos: string; rol: string; banco_id?: number | null; is_super_admin?: boolean } };
 const user = auth.user;
+const isSuperAdmin = computed(() => Boolean(user.is_super_admin) || (user.rol === 'administrador' && !user.banco_id));
 const stats = page.props.stats as Record<string, number>;
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
@@ -44,6 +49,14 @@ const fmt = (n: number) => n?.toLocaleString('es-BO') ?? '0';
 const money = (n: number) => `Bs. ${n?.toLocaleString('es-BO', { minimumFractionDigits: 2 }) ?? '0.00'}`;
 
 const currentStats = computed(() => {
+    if (isSuperAdmin.value) {
+        return [
+            { label: 'Instituciones bancarias', value: fmt(stats.total_bancos), icon: Building2, color: '#4f46e5', bg: '#eef2ff' },
+            { label: 'Bancos activos', value: fmt(stats.bancos_activos), icon: CheckCircle2, color: '#10b981', bg: '#ecfdf5' },
+            { label: 'Administradores de banco', value: fmt(stats.administradores_banco), icon: Shield, color: '#3b82f6', bg: '#eff6ff' },
+            { label: 'Usuarios en plataforma', value: fmt(stats.usuarios_plataforma), icon: Users, color: '#8b5cf6', bg: '#f5f3ff' },
+        ];
+    }
     if (user.rol === 'administrador') {
         return [
             { label: 'Clientes registrados', value: fmt(stats.clientes_registrados), icon: Users, color: '#3b82f6', bg: '#eff6ff' },
@@ -79,6 +92,13 @@ const currentStats = computed(() => {
 
 
 
+const quickActionsSuperAdmin = [
+    { label: 'Registrar Nuevo Banco', href: '/bancos/create', icon: Building2, color: '#4f46e5' },
+    { label: 'Instituciones Bancarias', href: '/bancos', icon: CheckCircle2, color: '#10b981' },
+    { label: 'Crear Usuario / Admin', href: '/usuarios/create', icon: UserPlus, color: '#3b82f6' },
+    { label: 'Gestionar Usuarios', href: '/usuarios', icon: Shield, color: '#8b5cf6' },
+];
+
 const quickActionsAdmin = [
     { label: 'Registrar Cliente', href: '/clientes/create', icon: Users, color: '#3b82f6' },
     { label: 'Abrir Cuenta', href: '/cuentas/create', icon: Wallet, color: '#10b981' },
@@ -108,14 +128,15 @@ const quickActionsCliente = [
     { label: 'Simulador de Cuotas', href: '/prestamos/simulador', icon: FileText, color: '#8b5cf6' },
 ];
 
-const currentActions =
-    user.rol === 'administrador'
-        ? quickActionsAdmin
-        : user.rol === 'cajero'
-          ? quickActionsCajero
-          : user.rol === 'ejecutivo_credito'
-            ? quickActionsEjecutivo
-            : quickActionsCliente;
+const currentActions = isSuperAdmin.value
+    ? quickActionsSuperAdmin
+    : user.rol === 'administrador'
+      ? quickActionsAdmin
+      : user.rol === 'cajero'
+        ? quickActionsCajero
+        : user.rol === 'ejecutivo_credito'
+          ? quickActionsEjecutivo
+          : quickActionsCliente;
 </script>
 
 <template>
@@ -136,7 +157,7 @@ const currentActions =
                         </h1>
                         <div class="welcome-meta">
                             <span :class="['role-badge', rolBadgeClass[user.rol]]">
-                                {{ rolLabel[user.rol] }}
+                                {{ isSuperAdmin ? 'Super Administrador (Multi-Banco)' : rolLabel[user.rol] }}
                             </span>
                             <span class="welcome-date">
                                 {{ new Date().toLocaleDateString('es-BO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }}
@@ -190,18 +211,22 @@ const currentActions =
                     <component :is="user.rol === 'cajero' ? Banknote : user.rol === 'ejecutivo_credito' ? TrendingUp : Users" :size="20" />
                 </div>
                 <div class="banner-content">
-                    <strong v-if="user.rol === 'administrador'">Panel de Administración</strong>
+                    <strong v-if="isSuperAdmin">Panel de Super Administración Multi-Banco</strong>
+                    <strong v-else-if="user.rol === 'administrador'">Panel de Administración</strong>
                     <strong v-else-if="user.rol === 'cajero'">Panel de Operaciones de Ventanilla</strong>
                     <strong v-else>Panel de Créditos</strong>
-                    <p v-if="user.rol === 'administrador'">Tienes acceso completo al sistema: usuarios, clientes, cuentas, transacciones y reportes.</p>
+                    <p v-if="isSuperAdmin">Gestionas exclusivamente las instituciones bancarias y las credenciales de sus administradores. Por Secreto Bancario, los expedientes de clientes, cuentas y operaciones son privados de cada banco.</p>
+                    <p v-else-if="user.rol === 'administrador'">Tienes acceso completo al sistema de tu banco: usuarios, clientes, cuentas, transacciones y reportes.</p>
                     <p v-else-if="user.rol === 'cajero'">Puedes registrar depósitos, retiros y pagos de préstamos. Las métricas se actualizarán con cada operación.</p>
                     <p v-else>Puedes gestionar solicitudes de crédito, aprobar préstamos y consultar la cartera de clientes.</p>
                 </div>
             </div>
 
-            <!-- Componentes de Métricas y Transacciones Recientes -->
-            <DashboardMetrics />
-            <TransactionHistory />
+            <!-- Componentes de Métricas y Transacciones Recientes (Solo para inquilinos bancarios) -->
+            <template v-if="!isSuperAdmin">
+                <DashboardMetrics />
+                <TransactionHistory />
+            </template>
 
         </div>
     </AppLayout>

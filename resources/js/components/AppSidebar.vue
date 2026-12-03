@@ -28,6 +28,31 @@ const rol = computed(() => auth.value?.user?.rol ?? 'administrador');
 const isSuperAdmin = computed(() => Boolean(auth.value?.user?.is_super_admin) || (rol.value === 'administrador' && !auth.value?.user?.banco_id));
 
 const mainNavItems = computed(() => {
+    if (isSuperAdmin.value) {
+        return [
+            {
+                title: 'Panel Multi-Banco',
+                href: '/dashboard',
+                icon: LayoutGrid,
+            },
+            {
+                title: 'Instituciones Bancarias',
+                href: '/bancos',
+                icon: Building2,
+            },
+            {
+                title: 'Gestión Usuarios',
+                href: '/usuarios',
+                icon: Shield,
+            },
+            {
+                title: 'Metodología UI/UX',
+                href: '/metodologia-ui-ux',
+                icon: Sparkles,
+            },
+        ];
+    }
+
     if (rol.value === 'cliente') {
         return [
             {
@@ -128,14 +153,6 @@ const mainNavItems = computed(() => {
             title: 'Gestión Usuarios',
             href: '/usuarios',
             icon: Shield,
-        });
-    }
-
-    if (isSuperAdmin.value) {
-        items.push({
-            title: 'Instituciones Bancarias',
-            href: '/bancos',
-            icon: Building2,
         });
     }
 

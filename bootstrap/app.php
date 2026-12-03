@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RegistrarAcceso;
+use App\Http\Middleware\VerificarInquilino;
 use App\Http\Middleware\VerificarRol;
 use App\Http\Middleware\VerificarSuperAdmin;
 use Illuminate\Foundation\Application;
@@ -22,10 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
             RegistrarAcceso::class,
         ]);
 
-        // Alias para RBAC: ->middleware('rol:administrador,cajero') y Super Admin multi-banco
+        // Alias para RBAC: ->middleware('rol:administrador,cajero') y aislamiento multi-banco
         $middleware->alias([
             'rol' => VerificarRol::class,
             'superadmin' => VerificarSuperAdmin::class,
+            'inquilino' => VerificarInquilino::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
