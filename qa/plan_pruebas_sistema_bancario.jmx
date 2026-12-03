@@ -23,6 +23,8 @@
           </elementProp>
         </collectionProp>
       </elementProp>
+      <boolProp name="TestPlan.functional_mode">false</boolProp>
+      <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
     </TestPlan>
     <hashTree>
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Usuarios Concurrentes - Core Bancario">
@@ -85,7 +87,7 @@
           </elementProp>
         </HTTPSamplerProxy>
         <hashTree>
-          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Assert HTTP 200">
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Assert HTTP 200" enabled="true">
             <collectionProp name="Asserion.test_strings">
               <stringProp name="49586">200</stringProp>
             </collectionProp>
@@ -152,6 +154,7 @@
               <connectTime>true</connectTime>
             </value>
           </objProp>
+          <stringProp name="filename">C:\xampp\htdocs\sistemaBancario\qa\jmeter_summary.jtl</stringProp>
         </ResultCollector>
         <hashTree/>
         <ResultCollector guiclass="ViewResultsFullVisualizer" testclass="ResultCollector" testname="View Results Tree" enabled="true">
@@ -188,6 +191,7 @@
               <connectTime>true</connectTime>
             </value>
           </objProp>
+          <stringProp name="filename">C:\xampp\htdocs\sistemaBancario\qa\jmeter_tree.jtl</stringProp>
         </ResultCollector>
         <hashTree/>
       </hashTree>
