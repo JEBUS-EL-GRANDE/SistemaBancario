@@ -57,6 +57,7 @@ class HandleInertiaRequests extends Middleware
                     'rol' => $user->rol,
                     'estado' => $user->estado,
                     'banco_id' => $user->banco_id,
+                    'is_super_admin' => $user->isSuperAdministrador(),
                     'banco' => $user->banco ? [
                         'id' => $user->banco->id,
                         'nombre' => $user->banco->nombre,
@@ -65,6 +66,10 @@ class HandleInertiaRequests extends Middleware
                         'color_primario' => $user->banco->color_primario,
                     ] : null,
                 ] : null,
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
             ],
         ];
     }

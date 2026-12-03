@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BancoController;
 use App\Http\Controllers\BiometriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CuentaController;
@@ -88,6 +89,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Módulo de Gestión de Usuarios - Solo Administrador (RF-001 al RF-003)
         Route::post('usuarios/{usuario}/estado', [UsuarioController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::resource('usuarios', UsuarioController::class)->except(['destroy']);
+    });
+
+    // Módulo de Gestión Multi-Banco (Inquilinos / Tenants) - Exclusivo Super Administrador (banco_id = null)
+    Route::middleware('superadmin')->group(function () {
+        Route::post('bancos/{banco}/estado', [BancoController::class, 'cambiarEstado'])->name('bancos.estado');
+        Route::resource('bancos', BancoController::class)->except(['show', 'destroy']);
     });
 });
 

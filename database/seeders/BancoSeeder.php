@@ -71,8 +71,30 @@ class BancoSeeder extends Seeder
         ];
 
         foreach ($tablas as $tabla) {
-            DB::table($tabla)->whereNull('banco_id')->update(['banco_id' => $bancoUnion->id]);
+            if ($tabla === 'users') {
+                DB::table('users')
+                    ->whereNull('banco_id')
+                    ->where('username', '!=', 'superadmin')
+                    ->update(['banco_id' => $bancoUnion->id]);
+            } else {
+                DB::table($tabla)->whereNull('banco_id')->update(['banco_id' => $bancoUnion->id]);
+            }
         }
+
+        // 2.1. Crear / mantener el Super Administrador Global de la plataforma (banco_id = null)
+        User::updateOrCreate(
+            ['username' => 'superadmin'],
+            [
+                'banco_id' => null,
+                'name' => 'Super',
+                'apellidos' => 'Administrador Global',
+                'username' => 'superadmin',
+                'email' => 'superadmin@bancosistema.bo',
+                'password' => Hash::make('SuperAdmin@1234'),
+                'rol' => 'administrador',
+                'estado' => 'activo',
+            ]
+        );
 
         // 3. Crear Usuarios específicos para el segundo inquilino: Banco Mercantil Santa Cruz (BMSC)
         $adminBmsc = User::updateOrCreate(

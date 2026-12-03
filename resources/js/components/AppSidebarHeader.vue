@@ -35,7 +35,7 @@ defineProps<{
             </template>
         </div>
 
-        <!-- Indicador Multi-inquilino del Banco Activo -->
+        <!-- Indicador Multi-inquilino del Banco Activo o Super Admin Global -->
         <div
             v-if="($page.props.auth as any)?.user?.banco"
             class="hidden sm:flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 shadow-sm"
@@ -45,6 +45,16 @@ defineProps<{
                 <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
             <span>🏦 {{ ($page.props.auth as any).user.banco.nombre }} ({{ ($page.props.auth as any).user.banco.codigo }})</span>
+        </div>
+        <div
+            v-else-if="($page.props.auth as any)?.user?.is_super_admin"
+            class="hidden sm:flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 shadow-sm"
+        >
+            <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+            </span>
+            <span>🌐 Super Administrador (Multi-Banco)</span>
         </div>
     </header>
 </template>

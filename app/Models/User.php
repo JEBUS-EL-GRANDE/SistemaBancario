@@ -41,6 +41,11 @@ class User extends Authenticatable
         return $this->rol === 'administrador';
     }
 
+    public function isSuperAdministrador(): bool
+    {
+        return $this->rol === 'administrador' && $this->banco_id === null;
+    }
+
     public function isCajero(): bool
     {
         return $this->rol === 'cajero';

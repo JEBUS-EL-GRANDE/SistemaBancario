@@ -8,6 +8,7 @@ import {
     ArrowDownLeft,
     ArrowLeftRight,
     ArrowUpRight,
+    Building2,
     Calculator,
     CreditCard,
     FileText,
@@ -22,8 +23,9 @@ import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
 
 const page = usePage();
-const auth = computed(() => page.props.auth as { user?: { rol?: string; name?: string } });
+const auth = computed(() => page.props.auth as { user?: { rol?: string; name?: string; banco_id?: number | null; is_super_admin?: boolean } });
 const rol = computed(() => auth.value?.user?.rol ?? 'administrador');
+const isSuperAdmin = computed(() => Boolean(auth.value?.user?.is_super_admin) || (rol.value === 'administrador' && !auth.value?.user?.banco_id));
 
 const mainNavItems = computed(() => {
     if (rol.value === 'cliente') {
@@ -126,6 +128,14 @@ const mainNavItems = computed(() => {
             title: 'Gestión Usuarios',
             href: '/usuarios',
             icon: Shield,
+        });
+    }
+
+    if (isSuperAdmin.value) {
+        items.push({
+            title: 'Instituciones Bancarias',
+            href: '/bancos',
+            icon: Building2,
         });
     }
 
