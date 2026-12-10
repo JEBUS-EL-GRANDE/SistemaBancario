@@ -54,7 +54,13 @@ interface Pago {
     referencia: string;
     monto: number;
     tipo: string;
+    capital_abonado: number;
+    interes_abonado: number;
+    saldo_pendiente_previo: number;
+    saldo_pendiente_posterior: number;
     created_at: string;
+    cuota?: { numero_cuota: number } | null;
+    cajero?: { name: string } | null;
 }
 
 interface Prestamo {
@@ -93,6 +99,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const money = (n: number) => `Bs. ${Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })}`;
+const formatDate = (d: string | null) => (d ? new Date(d).toLocaleDateString('es-BO') : '—');
 
 // Modal para Aprobar / Rechazar (RF-022)
 const showModalEvaluar = ref(false);
@@ -257,7 +264,14 @@ const imprimir = () => {
                         Cuenta de Desembolso
                     </span>
                     <div class="text-xl font-bold text-white font-mono">
-                        {{ prestamo.cuenta_desembolso?.numero_cuenta || 'No asignada' }}
+                        <Link
+                            v-if="prestamo.cuenta_desembolso"
+                            :href="`/cuentas/${prestamo.cuenta_desembolso.id}`"
+                            class="text-emerald-400 hover:text-emerald-300 underline-offset-4 hover:underline"
+                        >
+                            {{ prestamo.cuenta_desembolso.numero_cuenta }}
+                        </Link>
+                        <span v-else>No asignada</span>
                     </div>
                     <span class="text-xs text-slate-500 mt-2 block">
                         Titular: {{ prestamo.cliente.nombres }} {{ prestamo.cliente.apellidos }}
@@ -284,6 +298,7 @@ const imprimir = () => {
                                 <th class="px-4 py-3 text-right">Cuota Total</th>
                                 <th class="px-4 py-3 text-right">Capital</th>
                                 <th class="px-4 py-3 text-right">Interés</th>
+                                <th class="px-4 py-3 text-right">Pagado</th>
                                 <th class="px-4 py-3 text-right">Saldo Restante</th>
                                 <th class="px-4 py-3 text-center">Estado</th>
                                 <th class="px-4 py-3">Fecha de Pago</th>
@@ -295,7 +310,7 @@ const imprimir = () => {
                                     {{ c.numero_cuota }}
                                 </td>
                                 <td class="px-4 py-3 font-sans text-slate-300 print:text-black">
-                                    {{ c.fecha_vencimiento }}
+                                    {{ formatDate(c.fecha_vencimiento) }}
                                 </td>
                                 <td class="px-4 py-3 text-right font-bold text-white print:text-black">
                                     {{ money(c.cuota_total) }}
@@ -306,19 +321,26 @@ const imprimir = () => {
                                 <td class="px-4 py-3 text-right text-amber-400 print:text-black">
                                     {{ money(c.interes) }}
                                 </td>
+                                <td class="px-4 py-3 text-right text-blue-400 print:text-black">
+                                    {{ money(c.monto_pagado) }}
+                                </td>
                                 <td class="px-4 py-3 text-right text-slate-300 print:text-black">
                                     {{ money(c.saldo_restante) }}
                                 </td>
                                 <td class="px-4 py-3 text-center">
                                     <span
-                                        :class="c.estado === 'pagada' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-300'"
+                                        :class="{
+                                            'bg-emerald-500/20 text-emerald-400': c.estado === 'pagada',
+                                            'bg-amber-500/20 text-amber-400': c.estado === 'pagada_parcial',
+                                            'bg-slate-800 text-slate-300': c.estado !== 'pagada' && c.estado !== 'pagada_parcial',
+                                        }"
                                         class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase"
                                     >
-                                        {{ c.estado }}
+                                        {{ c.estado.replace('_', ' ') }}
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 font-sans text-slate-400 print:text-black">
-                                    {{ c.fecha_pago || '—' }}
+                                    {{ formatDate(c.fecha_pago) }}
                                 </td>
                             </tr>
                         </tbody>
@@ -327,6 +349,62 @@ const imprimir = () => {
 
                 <div v-else class="text-center py-10 text-slate-500 text-sm">
                     El calendario de amortización se generará automáticamente una vez aprobado el crédito.
+                </div>
+            </div>
+
+            <!-- Historial de Pagos Realizados (RF-025) -->
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 backdrop-blur-sm print:border-none print:bg-white print:text-black">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-base font-bold text-white print:text-black flex items-center gap-2">
+                        <DollarSign class="h-5 w-5 text-emerald-400" />
+                        Historial de Pagos Realizados ({{ prestamo.pagos.length }})
+                    </h3>
+                    <span class="text-xs text-slate-400">Comprobantes emitidos del crédito</span>
+                </div>
+
+                <div v-if="prestamo.pagos.length > 0" class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-300 print:text-black">
+                        <thead class="bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                            <tr>
+                                <th class="px-4 py-3">Fecha y Hora</th>
+                                <th class="px-4 py-3">Referencia</th>
+                                <th class="px-4 py-3">Modalidad / Cuota</th>
+                                <th class="px-4 py-3 text-right">Capital</th>
+                                <th class="px-4 py-3 text-right">Interés</th>
+                                <th class="px-4 py-3 text-right">Monto Pagado</th>
+                                <th class="px-4 py-3 text-right">Saldo Posterior</th>
+                                <th class="px-4 py-3 text-right no-print">Comprobante</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80 font-mono text-xs">
+                            <tr v-for="p in prestamo.pagos" :key="p.id" class="hover:bg-slate-800/30">
+                                <td class="px-4 py-3 font-sans text-slate-400">
+                                    {{ new Date(p.created_at).toLocaleString('es-BO') }}
+                                </td>
+                                <td class="px-4 py-3 font-bold text-white">{{ p.referencia }}</td>
+                                <td class="px-4 py-3 font-sans capitalize text-slate-300">
+                                    {{ p.tipo.replace('_', ' ') }}
+                                    <span v-if="p.cuota" class="text-blue-400 font-semibold">(Cuota #{{ p.cuota.numero_cuota }})</span>
+                                </td>
+                                <td class="px-4 py-3 text-right text-emerald-400">{{ money(p.capital_abonado) }}</td>
+                                <td class="px-4 py-3 text-right text-amber-400">{{ money(p.interes_abonado) }}</td>
+                                <td class="px-4 py-3 text-right font-bold text-blue-400">{{ money(p.monto) }}</td>
+                                <td class="px-4 py-3 text-right text-rose-400">{{ money(p.saldo_pendiente_posterior) }}</td>
+                                <td class="px-4 py-3 text-right no-print">
+                                    <Link
+                                        :href="`/pagos-prestamo/${p.id}`"
+                                        class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-sans font-semibold text-blue-400 hover:text-blue-300"
+                                    >
+                                        Ver Recibo
+                                    </Link>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div v-else class="text-center py-8 text-slate-500 text-sm">
+                    Aún no se registran pagos para este préstamo.
                 </div>
             </div>
         </div>

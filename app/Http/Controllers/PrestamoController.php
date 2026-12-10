@@ -145,7 +145,7 @@ class PrestamoController extends Controller
                 $q->orderBy('numero_cuota');
             },
             'pagos' => function ($q) {
-                $q->latest();
+                $q->with(['cuota', 'cajero'])->latest();
             },
         ]);
 

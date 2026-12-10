@@ -3,7 +3,9 @@
 use App\Models\Banco;
 use App\Models\Cliente;
 use App\Models\Cuenta;
+use App\Models\CuotaAmortizacion;
 use App\Models\Movimiento;
+use App\Models\PagoPrestamo;
 use App\Models\Prestamo;
 use App\Models\User;
 
@@ -144,4 +146,179 @@ test('TRANSFERENCIA: una transferencia vía banca_web registra movimientos de d�
     expect((float) $destino->fresh()->saldo)->toBe(2500.00);
     expect(Movimiento::where('tipo', 'transferencia_debito')->where('canal', 'banca_web')->count())->toBe(1);
     expect(Movimiento::where('tipo', 'transferencia_credito')->where('canal', 'banca_web')->count())->toBe(1);
+});
+
+test('PAGO PRÉSTAMO: pagar cuota con débito en cuenta descuenta saldo, registra movimiento, marca cuota pagada y muestra recibo', function () {
+    $banco = Banco::create([
+        'nombre' => 'Banco Unión',
+        'codigo' => 'BUN',
+        'color_primario' => '#047857',
+        'estado' => 'activo',
+    ]);
+
+    $cajero = User::factory()->create([
+        'banco_id' => $banco->id,
+        'rol' => 'cajero',
+        'estado' => 'activo',
+    ]);
+
+    $cliente = Cliente::create([
+        'banco_id' => $banco->id,
+        'nombres' => 'Aguilas',
+        'apellidos' => 'Gomez',
+        'tipo_documento' => 'ci',
+        'numero_documento' => '12319681',
+        'email' => 'aguilas@test.com',
+        'estado' => 'activo',
+    ]);
+
+    $cuenta = Cuenta::create([
+        'banco_id' => $banco->id,
+        'numero_cuenta' => '1004243614',
+        'tipo' => 'ahorro',
+        'moneda' => 'BOB',
+        'saldo' => 21000.00,
+        'saldo_contable' => 21000.00,
+        'limite_retiro_diario' => 10000.00,
+        'estado' => 'activa',
+        'cliente_id' => $cliente->id,
+    ]);
+
+    $prestamo = Prestamo::create([
+        'banco_id' => $banco->id,
+        'codigo' => 'PRE-IM4HO92R',
+        'tipo' => 'personal',
+        'monto_solicitado' => 20000.00,
+        'monto_aprobado' => 20000.00,
+        'tasa_interes' => 12.00,
+        'plazo_meses' => 24,
+        'cuota_mensual' => 941.47,
+        'saldo_pendiente' => 20000.00,
+        'estado' => 'al_dia',
+        'cliente_id' => $cliente->id,
+        'cuenta_desembolso_id' => $cuenta->id,
+        'ejecutivo_id' => $cajero->id,
+    ]);
+
+    $cuota = CuotaAmortizacion::create([
+        'prestamo_id' => $prestamo->id,
+        'numero_cuota' => 1,
+        'fecha_vencimiento' => now()->addMonth()->toDateString(),
+        'cuota_total' => 941.47,
+        'capital' => 741.47,
+        'interes' => 200.00,
+        'saldo_restante' => 19258.53,
+        'estado' => 'pendiente',
+        'monto_pagado' => 0.00,
+    ]);
+
+    $response = $this->actingAs($cajero)->post(route('pagos-prestamo.store'), [
+        'prestamo_id' => $prestamo->id,
+        'tipo' => 'cuota_mensual',
+        'monto' => 941.47,
+        'cuota_id' => $cuota->id,
+        'metodo_pago' => 'debito_cuenta',
+        'cuenta_id' => $cuenta->id,
+    ]);
+
+    $pago = PagoPrestamo::where('prestamo_id', $prestamo->id)->first();
+    expect($pago)->not->toBeNull();
+    $response->assertRedirect(route('pagos-prestamo.show', $pago->id));
+
+    // 1. La cuenta bancaria debe disminuir su saldo y registrar el movimiento
+    expect((float) $cuenta->fresh()->saldo)->toBe(20058.53);
+    expect((float) $cuenta->fresh()->saldo_contable)->toBe(20058.53);
+
+    $movimiento = Movimiento::where('transaccion_type', PagoPrestamo::class)
+        ->where('transaccion_id', $pago->id)
+        ->first();
+    expect($movimiento)->not->toBeNull();
+    expect($movimiento->tipo)->toBe('pago_prestamo');
+    expect($movimiento->naturaleza)->toBe('debito');
+    expect((float) $movimiento->monto)->toBe(941.47);
+    expect((float) $movimiento->saldo_posterior)->toBe(20058.53);
+
+    // 2. La cuota queda pagada y el saldo del préstamo disminuye
+    expect($cuota->fresh()->estado)->toBe('pagada');
+    expect((float) $cuota->fresh()->monto_pagado)->toBe(941.47);
+    expect((float) $prestamo->fresh()->saldo_pendiente)->toBe(19258.53);
+
+    // 3. La vista del recibo (/pagos-prestamo/{id}) carga correctamente con el pago vinculado (sin pantalla negra)
+    $showResponse = $this->actingAs($cajero)->get(route('pagos-prestamo.show', $pago->id));
+    $showResponse->assertOk();
+    $props = $showResponse->viewData('page')['props'];
+    expect($props['pago']['id'])->toBe($pago->id);
+    expect($props['pago']['referencia'])->toBe($pago->referencia);
+    expect($props['pago']['prestamo']['codigo'])->toBe('PRE-IM4HO92R');
+
+    // 4. La vista del préstamo (/prestamos/{id}) incluye el historial de pagos realizados
+    $prestamoShow = $this->actingAs($cajero)->get(route('prestamos.show', $prestamo->id));
+    $prestamoShow->assertOk();
+    $prestamoProps = $prestamoShow->viewData('page')['props'];
+    expect($prestamoProps['prestamo']['pagos'])->toHaveCount(1);
+});
+
+test('PAGO PRÉSTAMO: rechaza débito en cuenta cuando la cuenta bancaria tiene saldo insuficiente', function () {
+    $banco = Banco::create([
+        'nombre' => 'Banco Unión',
+        'codigo' => 'BUN',
+        'color_primario' => '#047857',
+        'estado' => 'activo',
+    ]);
+
+    $cajero = User::factory()->create([
+        'banco_id' => $banco->id,
+        'rol' => 'cajero',
+        'estado' => 'activo',
+    ]);
+
+    $cliente = Cliente::create([
+        'banco_id' => $banco->id,
+        'nombres' => 'Luis',
+        'apellidos' => 'Paz',
+        'tipo_documento' => 'ci',
+        'numero_documento' => '9988776',
+        'email' => 'luis.paz@test.com',
+        'estado' => 'activo',
+    ]);
+
+    $cuenta = Cuenta::create([
+        'banco_id' => $banco->id,
+        'numero_cuenta' => '1009998888',
+        'tipo' => 'ahorro',
+        'moneda' => 'BOB',
+        'saldo' => 100.00,
+        'saldo_contable' => 100.00,
+        'limite_retiro_diario' => 10000.00,
+        'estado' => 'activa',
+        'cliente_id' => $cliente->id,
+    ]);
+
+    $prestamo = Prestamo::create([
+        'banco_id' => $banco->id,
+        'codigo' => 'PRE-SIN12345',
+        'tipo' => 'personal',
+        'monto_solicitado' => 5000.00,
+        'monto_aprobado' => 5000.00,
+        'tasa_interes' => 12.00,
+        'plazo_meses' => 12,
+        'cuota_mensual' => 444.24,
+        'saldo_pendiente' => 5000.00,
+        'estado' => 'al_dia',
+        'cliente_id' => $cliente->id,
+        'cuenta_desembolso_id' => $cuenta->id,
+        'ejecutivo_id' => $cajero->id,
+    ]);
+
+    $response = $this->actingAs($cajero)->post(route('pagos-prestamo.store'), [
+        'prestamo_id' => $prestamo->id,
+        'tipo' => 'cuota_mensual',
+        'monto' => 444.24,
+        'metodo_pago' => 'debito_cuenta',
+        'cuenta_id' => $cuenta->id,
+    ]);
+
+    $response->assertSessionHasErrors(['cuenta_id']);
+    expect((float) $cuenta->fresh()->saldo)->toBe(100.00);
+    expect((float) $prestamo->fresh()->saldo_pendiente)->toBe(5000.00);
 });

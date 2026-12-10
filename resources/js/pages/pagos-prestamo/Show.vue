@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import {
     CheckCircle2,
-    CreditCard,
-    DollarSign,
     Plus,
     Printer,
     ShieldCheck,
 } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 interface Cliente {
     nombres: string;
@@ -21,10 +20,22 @@ interface Cuota {
     numero_cuota: number;
 }
 
+interface CuentaResumen {
+    id: number;
+    numero_cuenta: string;
+}
+
+interface MovimientoResumen {
+    id: number;
+    referencia: string;
+    cuenta?: CuentaResumen | null;
+}
+
 interface Prestamo {
+    id: number;
     codigo: string;
     tipo: string;
-    cliente: Cliente;
+    cliente?: Cliente | null;
 }
 
 interface User {
@@ -41,19 +52,24 @@ interface Pago {
     saldo_pendiente_previo: number;
     saldo_pendiente_posterior: number;
     created_at: string;
-    prestamo: Prestamo;
-    cuota: Cuota | null;
-    cajero: User | null;
+    prestamo?: Prestamo | null;
+    cuota?: Cuota | null;
+    cajero?: User | null;
+    movimientos?: MovimientoResumen[];
 }
 
 const props = defineProps<{
     pago: Pago;
 }>();
 
+const page = usePage();
+const nombreBanco = computed(() => (page.props.auth as any)?.user?.banco?.nombre ?? 'Sistema Bancario');
+const cuentaDebitada = computed(() => props.pago.movimientos?.[0]?.cuenta ?? null);
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
     { title: 'Pago Préstamo', href: '/pagos-prestamo/create' },
-    { title: props.pago.referencia, href: `/pagos-prestamo/${props.pago.id}` },
+    { title: props.pago.referencia || 'Recibo', href: `/pagos-prestamo/${props.pago.id}` },
 ];
 
 const money = (n: number) => `Bs. ${Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })}`;
@@ -69,13 +85,29 @@ const imprimir = () => {
 
         <div class="mx-auto max-w-2xl space-y-6 p-4 sm:p-6 lg:p-8">
             <!-- Acciones Superiores -->
-            <div class="flex items-center justify-between no-print">
-                <Link
-                    href="/dashboard"
-                    class="text-xs font-semibold text-slate-400 hover:text-white"
-                >
-                    ← Volver al Dashboard
-                </Link>
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                <div class="flex items-center gap-4">
+                    <Link
+                        href="/dashboard"
+                        class="text-xs font-semibold text-slate-400 hover:text-white"
+                    >
+                        ← Dashboard
+                    </Link>
+                    <Link
+                        v-if="pago.prestamo?.id"
+                        :href="`/prestamos/${pago.prestamo.id}`"
+                        class="text-xs font-semibold text-blue-400 hover:text-blue-300"
+                    >
+                        Ver Préstamo
+                    </Link>
+                    <Link
+                        v-if="cuentaDebitada?.id"
+                        :href="`/cuentas/${cuentaDebitada.id}`"
+                        class="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+                    >
+                        Ver Cuenta Bancaria
+                    </Link>
+                </div>
                 <div class="flex gap-2">
                     <button
                         @click="imprimir"
@@ -85,7 +117,7 @@ const imprimir = () => {
                         Imprimir Recibo
                     </button>
                     <Link
-                        href="/pagos-prestamo/create"
+                        :href="pago.prestamo?.codigo ? `/pagos-prestamo/create?codigo=${pago.prestamo.codigo}` : '/pagos-prestamo/create'"
                         class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-blue-500/20 transition-all cursor-pointer"
                     >
                         <Plus class="h-4 w-4" />
@@ -100,8 +132,8 @@ const imprimir = () => {
                     <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400 mb-3 border border-blue-500/20 print:bg-transparent">
                         <CheckCircle2 class="h-7 w-7" />
                     </div>
-                    <h2 class="text-xl font-bold tracking-tight text-white print:text-black">
-                        BANCO CONTINENTAL S.A.
+                    <h2 class="text-xl font-bold tracking-tight text-white uppercase print:text-black">
+                        {{ nombreBanco }}
                     </h2>
                     <span class="text-xs text-slate-400 uppercase tracking-widest mt-1 print:text-gray-600">
                         Comprobante de Pago de Crédito
@@ -118,7 +150,7 @@ const imprimir = () => {
                         {{ money(pago.monto) }}
                     </span>
                     <span class="text-xs text-slate-500 block mt-1 capitalize font-medium">
-                        Modalidad: {{ pago.tipo.replace('_', ' ') }} {{ pago.cuota ? `(Cuota #${pago.cuota.numero_cuota})` : '' }}
+                        Modalidad: {{ (pago.tipo || '').replace('_', ' ') }} {{ pago.cuota ? `(Cuota #${pago.cuota.numero_cuota})` : '' }}
                     </span>
                 </div>
 
@@ -126,11 +158,19 @@ const imprimir = () => {
                 <div class="space-y-3 text-xs divide-y divide-slate-800/80 print:divide-gray-300">
                     <div class="flex justify-between py-2">
                         <span class="text-slate-400">Código de Crédito:</span>
-                        <span class="font-mono font-bold text-white print:text-black">{{ pago.prestamo.codigo }}</span>
+                        <span class="font-mono font-bold text-white print:text-black">{{ pago.prestamo?.codigo || '—' }}</span>
                     </div>
                     <div class="flex justify-between py-2">
                         <span class="text-slate-400">Titular del Crédito:</span>
-                        <span class="font-semibold text-slate-200 print:text-black">{{ pago.prestamo.cliente.nombres }} {{ pago.prestamo.cliente.apellidos }}</span>
+                        <span class="font-semibold text-slate-200 print:text-black">
+                            {{ pago.prestamo?.cliente ? `${pago.prestamo.cliente.nombres} ${pago.prestamo.cliente.apellidos}` : '—' }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between py-2">
+                        <span class="text-slate-400">Origen del Pago:</span>
+                        <span class="font-mono font-semibold text-emerald-400 print:text-black">
+                            {{ cuentaDebitada ? `Débito Cta. ${cuentaDebitada.numero_cuenta}` : 'Efectivo en Ventanilla' }}
+                        </span>
                     </div>
                     <div class="flex justify-between py-2">
                         <span class="text-slate-400">Abono a Capital:</span>
@@ -141,7 +181,7 @@ const imprimir = () => {
                         <span class="font-mono text-amber-400 font-semibold print:text-black">{{ money(pago.interes_abonado) }}</span>
                     </div>
                     <div class="flex justify-between py-2">
-                        <span class="text-slate-400">Saldo Anterior:</span>
+                        <span class="text-slate-400">Saldo Anterior del Préstamo:</span>
                         <span class="font-mono text-slate-400 print:text-black">{{ money(pago.saldo_pendiente_previo) }}</span>
                     </div>
                     <div class="flex justify-between py-2">

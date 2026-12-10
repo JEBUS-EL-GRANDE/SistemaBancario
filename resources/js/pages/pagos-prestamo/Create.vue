@@ -5,19 +5,27 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import {
     AlertCircle,
     ArrowLeft,
+    Banknote,
     Check,
-    CheckCircle2,
     CreditCard,
-    DollarSign,
     Search,
     Wallet,
 } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
+interface Cuenta {
+    id: number;
+    numero_cuenta: string;
+    tipo: string;
+    moneda: string;
+    saldo: number;
+}
+
 interface Cliente {
     nombres: string;
     apellidos: string;
     numero_documento: string;
+    cuentas?: Cuenta[];
 }
 
 interface Cuota {
@@ -39,6 +47,7 @@ interface Prestamo {
     cuota_mensual: number;
     saldo_pendiente: number;
     estado: string;
+    cuenta_desembolso_id: number | null;
     cliente: Cliente;
     cuotas: Cuota[];
 }
@@ -57,47 +66,78 @@ const codigoBusqueda = ref(props.prestamoSeleccionado?.codigo || '');
 const form = useForm({
     prestamo_id: props.prestamoSeleccionado?.id || '',
     tipo: 'cuota_mensual',
-    monto: props.prestamoSeleccionado?.cuota_mensual || '',
+    monto: props.prestamoSeleccionado?.cuota_mensual ? Number(props.prestamoSeleccionado.cuota_mensual).toFixed(2) : '',
     cuota_id: '',
+    metodo_pago: 'debito_cuenta',
+    cuenta_id: props.prestamoSeleccionado?.cuenta_desembolso_id ? String(props.prestamoSeleccionado.cuenta_desembolso_id) : '',
 });
 
+const cuentasActivas = computed(() => props.prestamoSeleccionado?.cliente?.cuentas ?? []);
+
 const siguienteCuota = computed(() => {
-    if (!props.prestamoSeleccionado?.cuotas) return null;
+    if (!props.prestamoSeleccionado?.cuotas) {
+        return null;
+    }
+
     return props.prestamoSeleccionado.cuotas.find((c) => c.estado !== 'pagada') || null;
 });
 
-watch(() => props.prestamoSeleccionado, (p) => {
-    if (p) {
-        form.prestamo_id = p.id;
-        const prox = p.cuotas?.find((c) => c.estado !== 'pagada');
-        if (prox) {
-            form.cuota_id = String(prox.id);
-            form.monto = String(prox.cuota_total - prox.monto_pagado);
-        } else {
-            form.monto = String(p.saldo_pendiente);
-        }
-    }
-}, { immediate: true });
+watch(
+    () => props.prestamoSeleccionado,
+    (p) => {
+        if (p) {
+            form.prestamo_id = p.id;
+            const prox = p.cuotas?.find((c) => c.estado !== 'pagada');
+            if (prox) {
+                form.cuota_id = String(prox.id);
+                const restante = Math.max(1, Number(prox.cuota_total) - Number(prox.monto_pagado));
+                form.monto = restante.toFixed(2);
+            } else {
+                form.monto = Number(p.saldo_pendiente).toFixed(2);
+            }
 
-watch(() => form.tipo, (tipo) => {
-    if (!props.prestamoSeleccionado) return;
-    if (tipo === 'cuota_mensual' && siguienteCuota.value) {
-        form.monto = String(siguienteCuota.value.cuota_total - siguienteCuota.value.monto_pagado);
-        form.cuota_id = String(siguienteCuota.value.id);
-    } else if (tipo === 'cancelacion_total') {
-        form.monto = String(props.prestamoSeleccionado.saldo_pendiente);
-        form.cuota_id = '';
-    } else {
-        form.cuota_id = '';
-    }
-});
+            const cuentas = p.cliente?.cuentas ?? [];
+            if (cuentas.length > 0) {
+                form.metodo_pago = 'debito_cuenta';
+                const preferida = cuentas.find((c) => c.id === p.cuenta_desembolso_id) ?? cuentas[0];
+                form.cuenta_id = String(preferida.id);
+            } else {
+                form.metodo_pago = 'efectivo';
+                form.cuenta_id = '';
+            }
+        }
+    },
+    { immediate: true },
+);
+
+watch(
+    () => form.tipo,
+    (tipo) => {
+        if (!props.prestamoSeleccionado) {
+            return;
+        }
+        if (tipo === 'cuota_mensual' && siguienteCuota.value) {
+            const restante = Math.max(1, Number(siguienteCuota.value.cuota_total) - Number(siguienteCuota.value.monto_pagado));
+            form.monto = restante.toFixed(2);
+            form.cuota_id = String(siguienteCuota.value.id);
+        } else if (tipo === 'cancelacion_total') {
+            form.monto = Number(props.prestamoSeleccionado.saldo_pendiente).toFixed(2);
+            form.cuota_id = '';
+        } else {
+            form.cuota_id = '';
+        }
+    },
+);
 
 const buscarPrestamo = () => {
-    if (!codigoBusqueda.value) return;
+    if (!codigoBusqueda.value) {
+        return;
+    }
     router.get('/pagos-prestamo/create', { codigo: codigoBusqueda.value }, { preserveState: true });
 };
 
 const money = (n: number) => `Bs. ${Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })}`;
+const formatDate = (d: string) => new Date(d).toLocaleDateString('es-BO');
 
 const submit = () => {
     form.post('/pagos-prestamo');
@@ -106,7 +146,7 @@ const submit = () => {
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Cobro de Cuota de Préstamo - Banco Continental" />
+        <Head title="Cobro de Cuota de Préstamo - Sistema Bancario" />
 
         <div class="mx-auto max-w-4xl space-y-6 p-4 sm:p-6 lg:p-8">
             <!-- Header -->
@@ -182,9 +222,21 @@ const submit = () => {
                     <div>
                         <span class="text-xs text-slate-400 block uppercase">Próximo Vencimiento</span>
                         <div class="text-sm font-semibold text-slate-200">
-                            {{ siguienteCuota ? `Cuota #${siguienteCuota.numero_cuota} (${siguienteCuota.fecha_vencimiento})` : 'Al día' }}
+                            {{ siguienteCuota ? `Cuota #${siguienteCuota.numero_cuota} (${formatDate(siguienteCuota.fecha_vencimiento)})` : 'Al día' }}
+                        </div>
+                        <div v-if="siguienteCuota && Number(siguienteCuota.monto_pagado) > 0" class="text-xs text-amber-400 mt-0.5">
+                            Abonado: {{ money(siguienteCuota.monto_pagado) }} de {{ money(siguienteCuota.cuota_total) }}
                         </div>
                     </div>
+                </div>
+
+                <!-- Errores generales -->
+                <div
+                    v-if="form.errors.prestamo_id || form.errors.cuenta_id"
+                    class="rounded-xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-300 flex items-start gap-2"
+                >
+                    <AlertCircle class="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                    <div>{{ form.errors.prestamo_id || form.errors.cuenta_id }}</div>
                 </div>
 
                 <!-- Formulario -->
@@ -216,12 +268,67 @@ const submit = () => {
                                     v-model="form.monto"
                                     type="number"
                                     min="1"
-                                    step="0.50"
+                                    step="0.01"
                                     required
                                     class="w-full rounded-xl bg-slate-950/70 border border-slate-700/80 pl-14 pr-4 py-2.5 font-mono text-xl font-bold text-emerald-400 focus:outline-none focus:border-blue-500"
                                 />
                             </div>
                             <p v-if="form.errors.monto" class="mt-1 text-xs text-rose-400">{{ form.errors.monto }}</p>
+                        </div>
+
+                        <!-- Origen de Fondos (Débito a Cuenta vs Efectivo) -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                                Forma de Pago <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    @click="form.metodo_pago = 'debito_cuenta'"
+                                    :disabled="cuentasActivas.length === 0"
+                                    :class="
+                                        form.metodo_pago === 'debito_cuenta'
+                                            ? 'border-blue-500 bg-blue-500/15 text-blue-300'
+                                            : 'border-slate-700/80 bg-slate-950/70 text-slate-400 hover:text-white'
+                                    "
+                                    class="flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                    <Wallet class="h-4 w-4" />
+                                    Débito de Cuenta
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="form.metodo_pago = 'efectivo'"
+                                    :class="
+                                        form.metodo_pago === 'efectivo'
+                                            ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
+                                            : 'border-slate-700/80 bg-slate-950/70 text-slate-400 hover:text-white'
+                                    "
+                                    class="flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all cursor-pointer"
+                                >
+                                    <Banknote class="h-4 w-4" />
+                                    Efectivo Ventanilla
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Selector de Cuenta a Debitar -->
+                        <div v-if="form.metodo_pago === 'debito_cuenta'">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                                Cuenta Bancaria a Debitar <span class="text-rose-500">*</span>
+                            </label>
+                            <select
+                                v-model="form.cuenta_id"
+                                required
+                                class="w-full rounded-xl bg-slate-950/70 border border-slate-700/80 px-4 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-blue-500"
+                            >
+                                <option v-for="c in cuentasActivas" :key="c.id" :value="String(c.id)">
+                                    {{ c.numero_cuenta }} ({{ c.tipo.toUpperCase() }}) — Saldo: {{ money(c.saldo) }}
+                                </option>
+                            </select>
+                            <p class="mt-1 text-[11px] text-slate-400">
+                                El monto se descontará automáticamente del saldo y quedará en el historial de movimientos de la cuenta.
+                            </p>
                         </div>
                     </div>
 

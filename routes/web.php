@@ -58,7 +58,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::resource('retiros', RetiroController::class)->only(['index', 'create', 'store', 'show']);
 
             // Módulo de Cobro de Préstamos (RF-025)
-            Route::resource('pagos-prestamo', PagoPrestamoController::class)->only(['create', 'store', 'show']);
+            Route::resource('pagos-prestamo', PagoPrestamoController::class)
+                ->only(['create', 'store', 'show'])
+                ->parameters(['pagos-prestamo' => 'pagoPrestamo']);
         });
 
         // Cuentas Bancarias (Listado de sus cuentas para clientes, o todas para personal)
