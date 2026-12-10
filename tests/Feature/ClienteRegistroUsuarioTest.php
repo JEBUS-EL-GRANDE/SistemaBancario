@@ -1,10 +1,19 @@
 <?php
 
+use App\Models\Banco;
 use App\Models\Cliente;
 use App\Models\User;
 
 test('se puede registrar cliente y crear simultaneamente su usuario de acceso digital', function () {
+    $banco = Banco::create([
+        'nombre' => 'Banco Unión',
+        'codigo' => 'BUN',
+        'color_primario' => '#047857',
+        'estado' => 'activo',
+    ]);
+
     $admin = User::factory()->create([
+        'banco_id' => $banco->id,
         'apellidos' => 'Admin Test',
         'username' => 'admin_test',
         'rol' => 'administrador',
@@ -37,7 +46,15 @@ test('se puede registrar cliente y crear simultaneamente su usuario de acceso di
 });
 
 test('se puede habilitar acceso web a un cliente que no tenia usuario previo', function () {
+    $banco = Banco::create([
+        'nombre' => 'Banco Unión',
+        'codigo' => 'BUN',
+        'color_primario' => '#047857',
+        'estado' => 'activo',
+    ]);
+
     $admin = User::factory()->create([
+        'banco_id' => $banco->id,
         'apellidos' => 'Admin Test 2',
         'username' => 'admin_test2',
         'rol' => 'administrador',
@@ -45,6 +62,7 @@ test('se puede habilitar acceso web a un cliente que no tenia usuario previo', f
     ]);
 
     $cliente = Cliente::create([
+        'banco_id' => $banco->id,
         'nombres' => 'Pedro',
         'apellidos' => 'Gomez',
         'tipo_documento' => 'ci',

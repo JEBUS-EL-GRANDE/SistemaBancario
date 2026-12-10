@@ -327,3 +327,114 @@ Then('debe rechazar automáticamente la solicitud con estado {string}', function
 Then('debe impedir el desembolso de fondos en la cuenta del cliente', function () {
     assert.equal(this.ultimoPrestamo?.desembolsoPermitido, false);
 });
+
+// =========================================================================
+// 4. COBRO DE CUOTA DE PRÉSTAMO CON DÉBITO EN CUENTA (RF-025)
+// =========================================================================
+
+Given(/^que el préstamo "([^"]+)" tiene un saldo pendiente de Bs\. ([\d,]+\.\d{2})$/, function (codigo, saldoStr) {
+    this.prestamoCobro = {
+        codigo,
+        saldoPendiente: parseBs(saldoStr),
+        cuotas: new Map(),
+        movimientos: [],
+    };
+});
+
+Given(
+    /^la cuota #(\d+) tiene un monto total de Bs\. ([\d,]+\.\d{2}) \(Capital Bs\. ([\d,]+\.\d{2}) e Interés Bs\. ([\d,]+\.\d{2})\)$/,
+    function (numStr, totalStr, capitalStr, interesStr) {
+        this.prestamoCobro.cuotas.set(Number(numStr), {
+            numero: Number(numStr),
+            cuotaTotal: parseBs(totalStr),
+            capital: parseBs(capitalStr),
+            interes: parseBs(interesStr),
+            montoPagado: 0,
+            estado: 'pendiente',
+        });
+    }
+);
+
+Given(/^la cuenta bancaria "([^"]+)" del titular tiene un saldo disponible de Bs\. ([\d,]+\.\d{2})$/, function (numero, saldoStr) {
+    this.cuentas.set(numero, {
+        numero,
+        estado: 'ACTIVA',
+        saldo: parseBs(saldoStr),
+        movimientos: [],
+    });
+});
+
+Given(/^que la cuenta bancaria "([^"]+)" solo tiene Bs\. ([\d,]+\.\d{2}) disponibles$/, function (numero, saldoStr) {
+    const cuenta = this.cuentas.get(numero);
+    cuenta.saldo = parseBs(saldoStr);
+});
+
+When(
+    /^el cajero (?:cobra|intenta cobrar) la cuota #(\d+) por Bs\. ([\d,]+\.\d{2}) mediante débito en cuenta "([^"]+)"$/,
+    function (numStr, montoStr, numeroCuenta) {
+        const monto = parseBs(montoStr);
+        const cuota = this.prestamoCobro.cuotas.get(Number(numStr));
+        const cuenta = this.cuentas.get(numeroCuenta);
+
+        if (cuenta.saldo < monto) {
+            this.ultimaOperacion = {
+                ok: false,
+                error: 'Saldo insuficiente en cuenta bancaria',
+            };
+            return;
+        }
+
+        cuenta.saldo = Number((cuenta.saldo - monto).toFixed(2));
+        const mov = {
+            tipo: 'pago_prestamo',
+            naturaleza: 'debito',
+            monto,
+            saldoPosterior: cuenta.saldo,
+        };
+        cuenta.movimientos.push(mov);
+
+        const nuevoPagado = Number((cuota.montoPagado + monto).toFixed(2));
+        const capitalAbonado = Math.min(monto, cuota.capital);
+        cuota.montoPagado = nuevoPagado;
+        cuota.estado = nuevoPagado >= cuota.cuotaTotal ? 'pagada' : 'pagada_parcial';
+        this.prestamoCobro.saldoPendiente = Number(
+            Math.max(0, this.prestamoCobro.saldoPendiente - capitalAbonado).toFixed(2)
+        );
+
+        this.ultimaOperacion = {
+            ok: true,
+            movimiento: mov,
+        };
+    }
+);
+
+Then(/^el saldo de la cuenta bancaria "([^"]+)" debe reducirse a Bs\. ([\d,]+\.\d{2})$/, function (numeroCuenta, esperadoStr) {
+    const cuenta = this.cuentas.get(numeroCuenta);
+    assert.equal(cuenta.saldo, parseBs(esperadoStr));
+});
+
+Then(
+    /^se debe registrar un movimiento "([^"]+)" de naturaleza "([^"]+)" por Bs\. ([\d,]+\.\d{2})$/,
+    function (tipoEsperado, naturalezaEsperada, montoStr) {
+        assert.equal(this.ultimaOperacion?.movimiento?.tipo, tipoEsperado);
+        assert.equal(this.ultimaOperacion?.movimiento?.naturaleza, naturalezaEsperada);
+        assert.equal(this.ultimaOperacion?.movimiento?.monto, parseBs(montoStr));
+    }
+);
+
+Then(/^la cuota #(\d+) debe (?:quedar|mantenerse) en estado "([^"]+)"$/, function (numStr, estadoEsperado) {
+    const cuota = this.prestamoCobro.cuotas.get(Number(numStr));
+    assert.equal(cuota.estado, estadoEsperado);
+});
+
+Then(/^el saldo pendiente del préstamo debe actualizarse a Bs\. ([\d,]+\.\d{2})$/, function (esperadoStr) {
+    assert.equal(this.prestamoCobro.saldoPendiente, parseBs(esperadoStr));
+});
+
+Then('el sistema debe rechazar el débito por saldo insuficiente en cuenta', function () {
+    assert.equal(this.ultimaOperacion?.ok, false);
+});
+
+Then('el saldo pendiente del préstamo no debe modificarse', function () {
+    assert.equal(this.prestamoCobro.saldoPendiente, 20000);
+});
